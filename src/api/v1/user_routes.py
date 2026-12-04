@@ -2,8 +2,8 @@
 User routes module.
 '''
 
-from typing import Any, List
-from fastapi import APIRouter
+from typing import Annotated, Any, List
+from fastapi import APIRouter, Path, Query
 
 # Creating router object.
 router = APIRouter()
@@ -77,7 +77,7 @@ ROUTE ORDERING:
 
 # Dynamic route to fetch request user information based on user id
 @router.get("/user-info/{uid}")
-def get_user_info(uid: int) -> dict[str, Any]:
+def get_user_info(uid:int) -> dict[str, Any]:
     '''
     Arguments:
     ----------
@@ -186,36 +186,167 @@ DEFINING A QUERY PARAMETER:
         1. All Query Parameters are Required Parameters by default, meaning we must pass/give the value
         to query parameters always, if not it will raise error/exception.
 
+        we can handle this errors by providing default value while defining the Query Parameter.
+
+            Ex:
+            ---
+                router.get(path='/user-list/')
+                def get_user_list(role: str, location: str = 'hyderabad'):
+                    pass
+                    
+HOW TO DECIDE/CHOOSE WHICH TYPE (PATH AND QUERY) OF PARAMETER TO USE:
+---------------------------------------------------------------------
+
+    Thumb Rule:
+    -----------
+    When we want to know about a specific/individual/unique resource then we need to use the Path Parameter.
+
+    When we want to know about the specific set/bunch/type of resources out of entire resource list, then we need to use Query Parameter.
+
+    Ex:
+    ---
+
+        Scenario-1
+        ----------
+            Let say, we have a user information table and we want to know the information of a specific/particular/individual user at a time.
+            Here we hae to use Path Parameter.
+
+            https://app.com/users/{uid}     # Fetch/Get the information of given user.
+
+            https://app.com/books/{book_id} # Fetch/Get the information of given book.
+
+            https://app.com/expenses/{expense_id}   # Fetch the inforamtion of give expense.
+
+        Scenario-2
+        ----------
+            Let say, we have a user information table and we want to know the information of specific sub-set/type(admin) of users.
+            Here, we need to use Query Parameter.
+
+            https://app.com/users/?role=admin       # Fetch/Get the information of admin users.
+
+            https://app.com/books/?category=scifi   # Fetch/Get the information of scifi books.
+
+            https://app.com/expenses/?category=food # Fetch/Get the inforamtion of food expenses.
+
 '''
 
 user_list = [
     {
         "user_id": 1,
         "user_name": "viswanadh",
-        "user_role": "admin"
+        "user_role": "admin",
+        "location": "hyderabad"
     },
     {
         "user_id": 2,
         "user_name": "tony starck",
-        "user_role": "user"
+        "user_role": "user",
+        "location": "new york"
     },
     {
         "user_id": 3,
         "user_name": "steve rogers",
-        "user_role": "admin"
+        "user_role": "admin",
+        "location": "washington"
     }
 ]
 
 @router.get(path='/user-list/')
-def get_user_list(role: str):
+def get_user_list(role:str, location: str = 'hyderabad') -> dict[str, list[dict[str, Any]]]:
     '''
     Arguments:
     ----------
         role: str = user role query parameter.
+        location: str = user location query parameter.
     Reurns:
     --------
         users: list = List of users who are having the given user role.
     '''
     return{
-        "users": [user for user in user_list if user["user_role"] == role]
+        "users": [user for user in user_list \
+                  if user["user_role"] == role and user['location'] == location]
+    }
+
+
+DOC_PARAMETER_METADATA = '''
+PARAMETER METADATA:
+-------------------
+    Parameter metadata is nothing but the additional information about the parameter.
+    We can provide the additional information about the parameter by using Query, Path and Body classes.
+
+    HOW TO DEFINE THE PARAMETER METADATA
+    ------------------------------------
+        We can define the parameter metadata by using Query, Path and Body classes.
+        These classes are imported from fastapi module.
+
+        from fastapi import Query, Path, Body
+
+        SYNTAX:
+        -------
+            def <function-name>(<argument-name>: <type-hint> = Query(<parameter-default-value>, <parmeter-metadata-filed>=<vlaue>, <parmeter-metadata-filed>=<value>, <parmeter-metadata-filed>=<value>)
+
+
+        EX:
+        ---
+            def get_user_info(uid: int = Path(default=None, title="User ID", description="user id of the requested user", alias="userID", deprecated=False)):
+                pass
+            
+            def get_user_list(role: str = Query(default=admin, title="User Role", description="user role of the requested user", alias="userRole", deprecated=True)):
+                pass 
+        
+    ANOTHER RECOMMENDED WAY TO DEFINE PARAMETER METADATA USING ANNOTATED TYPE HINTING:
+    ----------------------------------------------------------------------------------
+
+        SYNTAX:
+        -------
+            def <function-name>(<argument-name>: Annotated[<type-hint>, Path(<parameter-metadata-filed>=<value>, <parameter-metadata-filed>=<value>)] = <default-value>):
+
+        EX:
+        ---
+            from typing import Annotated
+            from fastapi import Query, Path, Body
+
+            def get_user_info(uid: Annotated[int, Query(title="User ID", description="user id of the requested user", alias="userID", deprecated=False)] = None):
+
+    NOTE:
+    -----
+        1. Path parameters cannot have a default value
+        2. We should not use the alias parameter for path parameters.
+        because the alias parameter is used to change the name of the query parameter in the request URL, but path parameters are part of the URL path and cannot be changed.
+'''
+
+# Path parameter with metadata
+@router.get(path = '/update-user/{uid}/')
+def update_user(uid:int = Path(title="User", description="user id of the requested user", deprecated=False)) -> dict[str, str]:
+    return {
+        "msg": f"User with id {uid} has been updated successfully."
+    }
+
+expense_list = [
+    {
+        "expense_id": 1,
+        "expense_type": "automobile",
+        "expense_amount": 1000
+    },
+    {
+        "expense_id": 2,
+        "expense_type": "food",
+        "expense_amount": 500
+    }
+]
+
+# Query parameter with metadata using recomended Annotated type hinting way
+@router.get(path = '/get-expenses-list/')
+def get_expenses_list(etype: Annotated[str,Query(description='demo description',alias='type',deprecated=False)] = 'automobile'
+                      ) -> dict[str, list[dict[str, Any]]]:
+    '''
+    Argumesnts:
+    ----------
+        etype: str = expense type query parameter.
+    Returns:
+    --------
+        expenses: list = List of expenses based on the given expense type.
+    '''
+    return {
+        "expenses": [expense for expense in expense_list if expense["expense_type"] == etype]
     }
