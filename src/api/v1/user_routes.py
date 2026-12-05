@@ -3,7 +3,7 @@ User routes module.
 '''
 
 from typing import Annotated, Any, List
-from fastapi import APIRouter, Path, Query
+from fastapi import APIRouter, Path, Query, Body
 
 # Creating router object.
 router = APIRouter()
@@ -316,7 +316,7 @@ PARAMETER METADATA:
 '''
 
 # Path parameter with metadata
-@router.get(path = '/update-user/{uid}/')
+@router.put(path = '/update-user/{uid}/')
 def update_user(uid:int = Path(title="User", description="user id of the requested user", deprecated=False)) -> dict[str, str]:
     return {
         "msg": f"User with id {uid} has been updated successfully."
@@ -337,7 +337,7 @@ expense_list = [
 
 # Query parameter with metadata using recomended Annotated type hinting way
 @router.get(path = '/get-expenses-list/')
-def get_expenses_list(etype: Annotated[str,Query(description='demo description',alias='type',deprecated=False)] = 'automobile'
+def get_expenses_list(etype: Annotated[str, Query(description='demo description',alias='type',deprecated=False)] = 'automobile'
                       ) -> dict[str, list[dict[str, Any]]]:
     '''
     Argumesnts:
@@ -350,3 +350,66 @@ def get_expenses_list(etype: Annotated[str,Query(description='demo description',
     return {
         "expenses": [expense for expense in expense_list if expense["expense_type"] == etype]
     }
+
+DOC_SUPPORTED_TYPES = '''
+What are the supported types for Path and Query Parameters?
+-----------------------------------------------------------
+    The supported types for Path and Query parameters are:
+
+        1. Scalar values:
+            Ex:
+            ---
+                str, int, float, bool, enums, and other Pydantic-supported scalar types such as UUID and date.
+
+        2. Sequences of scalar values: 
+            Ex:
+            ---
+                list[str], usually supplied as repeated keys like ==>   ?tag=red & tag=blue.
+                list[int], usually supplied as repeated keys like ==>   ?version=1 & version=2.
+
+                def get_users(
+                    role: Annotated[str, Query(description="User type to filter by")],
+                    loc: Annotated[List[str], Query(description="User locations to filter by")]
+                    ):
+
+                    pass
+
+        3. Pydantic models for grouped query parameters/ grouped filters in FastAPI 0.115+, declared with Query().
+        Instead of declaring each query parameter separately, we can declare a Pydantic model and use it as a single query parameter in the function signature.
+        This is useful when we have multiple query parameters that are related to each other and we want to group them together.
+            Ex:
+            ---
+                from pydantic import BaseModel
+                from fastapi import Query
+                from typing import Annotated
+
+                class UserFilters(BaseModel):
+                    role: str
+                    loc: List[str]
+
+                @router.get("/users-list/")
+                def get_users_list(filters: Annotated[UserFilters. Query(deprecated=False)]):
+                    ulist = [
+                        user for user in users if user.role == filters.role and user.location in filters.loc
+                    ]
+                    return ulist
+            
+            URL: GET /users-list/?role=admin&loc=hyderabad&loc=guntur
+
+What are the not supported types for Path and Query Parameters?
+---------------------------------------------------------------
+        1. Arbitrary JSON like dict not supported for Path and Query Parameters.
+        Ex:
+        ---
+            from fastapi import Query
+            from typing import Annotated
+
+            @router.get("/items/")
+            def list_items(filters: Annotated[dict, Query()]):
+                return filters
+        This will raise an error because dict is not a supported type for query parameters.
+        Instead, we can use a Pydantic model to define the structure of the query parameters.
+        Error message:
+        --------------
+            AssertionError: Query parameter 'filters' must be one of the supported types
+'''
