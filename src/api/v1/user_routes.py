@@ -2,7 +2,7 @@
 User routes module.
 '''
 
-from typing import Annotated, Any, List
+from typing import Annotated, Any, List, Optional
 from fastapi import APIRouter, Path, Query, Body
 
 # Creating router object.
@@ -413,3 +413,52 @@ What are the not supported types for Path and Query Parameters?
         --------------
             AssertionError: Query parameter 'filters' must be one of the supported types
 '''
+
+
+DOC_PARAMETER_VALIDTION = '''
+parameter validation is used to validated the data given/passed to the path and query parameters.
+there are some built-in validation rules provided by FastAPI for path and query parameters.
+
+    1. max_length: This validation rule is used to specify the maximum length of a string parameter.
+    2. min_length: This validation rule is used to specify the minimum length of a string parameter.
+    3. regex: This validation rule is used to specify a regular expression pattern that the string parameter must match.
+    4. gt: This validation rule is used to specify that a numeric parameter must be greater than a certain value.
+    5. ge: This validation rule is used to specify that a numeric parameter must be greater than or equal to a certain value.
+    6. lt: This validation rule is used to specify that a numeric parameter must be less than a certain value.
+    7. le: This validation rule is used to specify that a numeric parameter must be less than or equal to a certain value.
+    8. multiple_of: This validation rule is used to specify that a numeric parameter must be a multiple of a certain value.
+'''
+
+# Path parameter with validation metadata
+@router.get(path = '/get-user-info-with-path-param-validation/{uid}/')
+def get_user_info_with_validation(uid: Annotated[int, Path(deprecated=False, gt=0, le=1000)]) -> dict[str, Any]:
+    '''
+    Arguments:
+    ----------
+        uid: int = user id path parameter.
+    Returns:
+    --------
+        user_info: dict = Requested user information.
+    '''
+    return {
+        "user_id": uid,
+        "user_name": "vissu"
+    }
+
+# Query parameter with validation metadata
+@router.get(path = '/users-list-with-query-param-validation/')
+def get_users_list(urole: Annotated[List[str],Query(alias="role", min_length=2, max_length=4)]) -> dict[str, list[dict[str, Any]]]:
+    '''
+    Arguments:
+    ----------
+        urole: List[str] = sequesnces of user roles to filter the users list.
+
+    Returns:
+    --------
+        users: List[dict] = List of filtered user with the given roles.
+    '''
+    return {
+        "users":[
+            user for user in user_list if urole is not None and user['user_role'] in urole
+        ]
+    }
