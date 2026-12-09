@@ -1,4 +1,16 @@
+'''
+Entrypoint for the application.
+'''
+
+# PYTHON IMPORTS
+
+# FAST API IMPORTS
 from fastapi import FastAPI
+
+# THIRD-PARTY IMPORTS
+
+# INTERNAL IMPORTS
+from src.api.v1.user_routes import router as user_router
 
 app = FastAPI(
     title="UMS",
@@ -13,3 +25,5 @@ app = FastAPI(
 
     }
 )
+
+app.include_router(user_router, prefix="/api/v1", tags=["User Management"])
