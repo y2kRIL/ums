@@ -87,7 +87,6 @@ def get_user_info(uid:int) -> dict[str, Any]:
     --------
         user_info: dict = Requested user information.
     '''
-
     return {
         "user_id": uid,
         "user_name": "vissu"
@@ -267,7 +266,6 @@ def get_user_list(role:str, location: str = 'hyderabad') -> dict[str, list[dict[
                   if user["user_role"] == role and user['location'] == location]
     }
 
-
 DOC_PARAMETER_METADATA = '''
 PARAMETER METADATA:
 -------------------
@@ -413,7 +411,6 @@ What are the not supported types for Path and Query Parameters?
         --------------
             AssertionError: Query parameter 'filters' must be one of the supported types
 '''
-
 
 DOC_PARAMETER_VALIDTION = '''
 parameter validation is used to validated the data given/passed to the path and query parameters.
