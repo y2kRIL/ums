@@ -14,7 +14,7 @@ def custom_serializer(input_data: dict = Body(title='request data',
     ws = WindowSetting.model_validate(input_data)
 
     # Serialization
-    serialized_data = ws.model_dump_json()
+    serialized_data = ws.model_dump_json(indent=2)
     return {
-        "serilaized_data": serialized_data
+        "serialized_data": serialized_data
     }
